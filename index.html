@@ -60,7 +60,6 @@ button{font:inherit;cursor:pointer}
 .sheet .pbox.on{background:#222;color:#fff;font-weight:700}
 .sheet .sigcell{height:110px}
 .sheet .sigcell img{max-height:92px;max-width:100%;display:block}
-.sheet .sign3 td{height:80px;vertical-align:top;font-size:14px;color:#444}
 .sheet .foot{margin-top:14px;font-size:13px;color:#666}
 .ph{color:#aaa}
 </style>
@@ -213,9 +212,6 @@ function sheetHTML() {
     <tr><th>節次</th><td colspan="3">${boxes}<div style="margin-top:6px;font-size:14px;color:#444">${selTxt || ph('請選擇節次')}</div></td></tr>
     <tr><th>事由</th><td colspan="3" class="reason">${esc(val('reason')) || ph('請填寫事由')}</td></tr>
     <tr><th>家長簽名</th><td colspan="3" class="sigcell">${sigImg || ph('（尚未簽名）')}${sigName}</td></tr>
-  </table>
-  <table class="sign3" style="margin-top:18px">
-    <tr><td>導師簽章：</td><td>生教組／學務處：</td><td>教務處：</td></tr>
   </table>
   <div class="foot">※ 本表由家長線上填寫，列印或電子檔提交導師即可。</div>`;
 }
