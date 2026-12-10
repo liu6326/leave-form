@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>學生請假申請單</title>
-<meta name="claude:search" content="線上學生請假申請單：家長填寫假別、請假日期、節次（1～7節）與事由，並在畫面上手寫簽名，即可預覽並輸出 PDF 檔。也可稱為請假單、請假條、家長請假表單。">
+<meta name="claude:search" content="線上學生請假申請單：家長填寫假別、請假日期、節次（1～7節）與事由，並在畫面上手寫簽名，即可預覽並輸出圖片檔（PNG）。也可稱為請假單、請假條、家長請假表單。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{--ink:#1f2937;--mute:#6b7280;--line:#d6dae1;--brand:#2f6f5e;--brand2:#245a4c;--bg:#f3f5f4;--err:#b42318}
 *{box-sizing:border-box}
@@ -67,7 +66,7 @@ button{font:inherit;cursor:pointer}
 <body>
 <header>
   <h1>學生請假申請單</h1>
-  <p>家長填寫後，可直接輸出成 PDF 檔，列印或傳給導師。</p>
+  <p>家長填寫後，可直接輸出成圖片檔，傳給導師或列印。</p>
 </header>
 
 <div class="wrap">
@@ -114,8 +113,9 @@ button{font:inherit;cursor:pointer}
     <div class="mini"><button type="button" class="btn" id="clr">清除簽名</button></div>
 
     <p class="err" id="err" role="alert"></p>
-    <button type="submit" class="btn primary" id="go">輸出 PDF</button>
+    <button type="submit" class="btn primary" id="go">輸出圖片</button>
     <p class="note" id="note"></p>
+    <div id="result" hidden><p class="note" style="margin-top:14px">已產生圖片。若沒有自動下載，請<b>長按下方圖片</b>選擇「儲存圖片」。</p><img id="outimg" alt="請假單圖片" style="width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px"></div>
   </form>
 
   <section>
@@ -257,16 +257,11 @@ $('form').addEventListener('submit', async e => {
     clone.style.cssText = 'position:fixed;left:-10000px;top:0;';
     document.body.appendChild(clone);
     const canvas = await html2canvas(clone, {scale: 2, backgroundColor: '#ffffff', useCORS: true});
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({unit: 'mm', format: 'a4'});
-    const W = 210, H = canvas.height / canvas.width * W;
-    if (H <= 297) {
-      pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, W, H);
-    } else {
-      pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, W * 297 / H, 297);
-    }
-    const name = `請假單_${val('sname')}_${$('d1').value}.pdf`;
-    const blob = pdf.output('blob');
+    const name = `請假單_${val('sname')}_${$('d1').value}.png`;
+    const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('圖片產生失敗')), 'image/png'));
+    if (window._url) URL.revokeObjectURL(window._url);
+    window._url = URL.createObjectURL(blob);
+    $('outimg').src = window._url; $('result').hidden = false;
     if (downloads) {
       try { await downloads.save({filename: name, data: blob}); }
       catch (err) {
@@ -283,7 +278,7 @@ $('form').addEventListener('submit', async e => {
     $('err').textContent = '輸出失敗或已取消：' + (err && err.message ? err.message : err);
   } finally {
     if (clone) clone.remove();
-    btn.disabled = false; btn.textContent = '輸出 PDF';
+    btn.disabled = false; btn.textContent = '輸出圖片';
   }
 });
 
