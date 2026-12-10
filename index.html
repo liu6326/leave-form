@@ -213,7 +213,7 @@ function sheetHTML() {
     <tr><th>事由</th><td colspan="3" class="reason">${esc(val('reason')) || ph('請填寫事由')}</td></tr>
     <tr><th>家長簽名</th><td colspan="3" class="sigcell">${sigImg || ph('（尚未簽名）')}${sigName}</td></tr>
   </table>
-  <div class="foot">※ 本表由家長線上填寫，列印或電子檔提交導師即可。</div>`;
+  <div class="foot">※ 本表由家長線上填寫，下載圖片檔再利用本校請假系統上傳附件即可。</div>`;
 }
 function render() { $('sheet').innerHTML = sheetHTML(); fitSheet(); }
 function fitSheet() {
