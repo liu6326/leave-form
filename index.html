@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>學生請假申請單</title>
+<meta name="claude:search" content="線上學生請假申請單：家長填寫假別、請假日期、節次（1～7節）與事由，並在畫面上手寫簽名，即可預覽並輸出 PDF 檔。也可稱為請假單、請假條、家長請假表單。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--ink:#1f2937;--mute:#6b7280;--line:#d6dae1;--brand:#2f6f5e;--brand2:#245a4c;--bg:#f3f5f4;--err:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+header{padding:20px 24px 4px;max-width:1280px;margin:0 auto}
+header h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 24px 48px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h2{font-size:16px;margin:0 0 14px}
+label.f{display:block;font-size:14px;font-weight:500;margin:0 0 14px}
+label.f small{color:var(--mute);font-weight:400}
+input[type=text],input[type=date],select,textarea{width:100%;margin-top:5px;padding:10px 12px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:0;border-color:var(--brand)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}
+.periods{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.periods label{position:relative}
+.periods input{position:absolute;opacity:0}
+.periods span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border:1.5px solid var(--line);border-radius:10px;font-size:17px;font-weight:500;cursor:pointer;user-select:none;background:#fff}
+.periods input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
+.periods input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.mini{display:flex;gap:8px;margin-top:8px}
+button{font:inherit;cursor:pointer}
+.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:14px}
+.btn:hover{background:#f6f7f8}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-size:16px;font-weight:700;padding:13px 18px;width:100%}
+.btn.primary:hover{background:var(--brand2)}
+.btn.primary:disabled{opacity:.6;cursor:wait}
+.sigbox{border:1.5px dashed #9aa3af;border-radius:10px;background:#fcfcfb;position:relative;margin-top:6px}
+.sigbox canvas{display:block;width:100%;height:170px;touch-action:none;cursor:crosshair}
+.sigbox .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b0b6bf;font-size:15px;pointer-events:none}
+.err{color:var(--err);font-size:14px;margin:10px 0 0;min-height:20px}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.previewhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.stage{background:#e5e8e7;border-radius:12px;padding:14px;overflow:hidden}
+.scaler{transform-origin:top left}
+
+/* ===== paper sheet ===== */
+.sheet{width:794px;background:#fff;color:#111;padding:56px 60px 60px;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.55}
+.sheet h3{margin:0;text-align:center;font-size:30px;letter-spacing:8px;font-weight:700}
+.sheet .sub{text-align:center;color:#555;font-size:14px;margin:6px 0 22px}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet td,.sheet th{border:1.5px solid #222;padding:10px 12px;vertical-align:middle;text-align:left;font-weight:400}
+.sheet th{background:#f1f1ef;width:112px;text-align:center;font-weight:700}
+.sheet .reason{min-height:150px;white-space:pre-wrap;vertical-align:top;word-break:break-all}
+.sheet .pbox{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1.5px solid #222;margin-right:6px;font-size:16px}
+.sheet .pbox.on{background:#222;color:#fff;font-weight:700}
+.sheet .sigcell{height:110px}
+.sheet .sigcell img{max-height:92px;max-width:100%;display:block}
+.sheet .sign3 td{height:80px;vertical-align:top;font-size:14px;color:#444}
+.sheet .foot{margin-top:14px;font-size:13px;color:#666}
+.ph{color:#aaa}
+</style>
+</head>
+<body>
+<header>
+  <h1>學生請假申請單</h1>
+  <p>家長填寫後，可直接輸出成 PDF 檔，列印或傳給導師。</p>
+</header>
+
+<div class="wrap">
+  <form class="card" id="form" autocomplete="off" novalidate>
+    <h2>① 學生資料</h2>
+    <div class="row3">
+      <label class="f">學生姓名<input type="text" id="sname" placeholder="例：王小明"></label>
+      <label class="f">班級<input type="text" id="sclass" placeholder="例：三年二班"></label>
+      <label class="f">座號<input type="text" id="sno" inputmode="numeric" placeholder="例：15"></label>
+    </div>
+
+    <h2>② 請假內容</h2>
+    <label class="f">假別
+      <select id="type">
+        <option>事假</option><option>病假</option><option>公假</option>
+        <option>喪假</option><option>生理假</option><option>其他</option>
+      </select>
+    </label>
+    <div class="row">
+      <label class="f">請假起日<input type="date" id="d1"></label>
+      <label class="f">請假迄日<input type="date" id="d2"></label>
+    </div>
+    <div class="f" style="margin-bottom:14px">
+      <div style="font-size:14px;font-weight:500">節次 <small style="color:var(--mute);font-weight:400">（可複選；多日請假則每天皆同）</small></div>
+      <div class="periods" id="periods"></div>
+      <div class="mini">
+        <button type="button" class="btn" id="allP">全天（1–7節）</button>
+        <button type="button" class="btn" id="amP">上午（1–4）</button>
+        <button type="button" class="btn" id="pmP">下午（5–7）</button>
+        <button type="button" class="btn" id="noP">清除</button>
+      </div>
+    </div>
+    <label class="f">事由
+      <textarea id="reason" placeholder="請簡述請假原因"></textarea>
+    </label>
+
+    <h2>③ 家長簽名</h2>
+    <div class="row">
+      <label class="f">家長姓名<input type="text" id="pname" placeholder="例：王大明"></label>
+      <label class="f">與學生關係<input type="text" id="rel" placeholder="例：父親"></label>
+    </div>
+    <div style="font-size:14px;font-weight:500">請在下方框內簽名 <small style="color:var(--mute);font-weight:400">（手指、觸控筆或滑鼠皆可）</small></div>
+    <div class="sigbox"><canvas id="sig"></canvas><div class="hint" id="hint">在此簽名</div></div>
+    <div class="mini"><button type="button" class="btn" id="clr">清除簽名</button></div>
+
+    <p class="err" id="err" role="alert"></p>
+    <button type="submit" class="btn primary" id="go">輸出 PDF</button>
+    <p class="note" id="note"></p>
+  </form>
+
+  <section>
+    <div class="previewhead"><span>表單預覽（A4）</span><span>填寫時即時更新</span></div>
+    <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="sheet" id="sheet"></div></div></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD = ['日','一','二','三','四','五','六'];
+
+// periods
+const pbox = $('periods');
+for (let i = 1; i <= 7; i++) {
+  pbox.insertAdjacentHTML('beforeend', `<label><input type="checkbox" value="${i}"><span>${i}</span></label>`);
+}
+const pChecks = [...pbox.querySelectorAll('input')];
+const setP = fn => { pChecks.forEach(c => c.checked = fn(+c.value)); render(); };
+$('allP').onclick = () => setP(() => true);
+$('amP').onclick = () => setP(n => n <= 4);
+$('pmP').onclick = () => setP(n => n >= 5);
+$('noP').onclick = () => setP(() => false);
+
+// default dates = today
+const today = new Date();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+$('d1').value = $('d2').value = iso(today);
+$('d1').addEventListener('change', () => { if ($('d2').value < $('d1').value) $('d2').value = $('d1').value; });
+
+const fmtDate = s => {
+  if (!s) return '';
+  const [y,m,d] = s.split('-').map(Number);
+  const w = new Date(y, m-1, d).getDay();
+  return `民國${y-1911}年${m}月${d}日（${WD[w]}）`;
+};
+const days = (a,b) => Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+
+// signature
+const cv = $('sig'), ctx = cv.getContext('2d');
+let hasSig = false, drawing = false, last = null;
+function sizeCanvas() {
+  const r = cv.getBoundingClientRect(), dpr = Math.max(2, window.devicePixelRatio || 1);
+  const prev = hasSig ? cv.toDataURL() : null;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+  if (prev) { const im = new Image(); im.onload = () => { ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = prev; }
+}
+const pos = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  drawing = true; last = pos(e);
+  ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, 7); ctx.fillStyle = '#111'; ctx.fill();
+  hasSig = true; $('hint').style.display = 'none';
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return; e.preventDefault();
+  const p = pos(e);
+  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+  last = p;
+});
+const end = () => { if (drawing) { drawing = false; render(); } };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+$('clr').onclick = () => {
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore();
+  hasSig = false; $('hint').style.display = ''; render();
+};
+window.addEventListener('resize', () => { if (!drawing) sizeCanvas(); fitSheet(); });
+
+// sheet
+const val = id => $(id).value.trim();
+const ph = t => `<span class="ph">${t}</span>`;
+function sheetHTML() {
+  const sel = pChecks.filter(c => c.checked).map(c => +c.value);
+  const boxes = [1,2,3,4,5,6,7].map(n => `<span class="pbox${sel.includes(n)?' on':''}">${n}</span>`).join('');
+  const d1 = $('d1').value, d2 = $('d2').value;
+  let dateStr = ph('請選擇日期');
+  if (d1 && d2) {
+    dateStr = d1 === d2 ? esc(fmtDate(d1)) : `${esc(fmtDate(d1))}<br>至 ${esc(fmtDate(d2))}（共 ${days(d1,d2)} 天）`;
+  }
+  const selTxt = sel.length ? `第 ${sel.join('、')} 節` + (sel.length===7 ? '（全天）' : '') : '';
+  const pn = val('pname'), rel = val('rel');
+  const sigImg = hasSig ? `<img alt="家長簽名" src="${cv.toDataURL('image/png')}">` : '';
+  const sigName = pn ? `<div style="font-size:14px;color:#444;margin-top:2px">${esc(pn)}${rel?`（${esc(rel)}）`:''}</div>` : '';
+  return `
+  <h3>學生請假申請單</h3>
+  <div class="sub">填表日期：${esc(fmtDate(iso(new Date())))}</div>
+  <table>
+    <tr><th>學生姓名</th><td>${esc(val('sname')) || ph('—')}</td><th>班級／座號</th><td>${esc(val('sclass')) || ph('—')} ／ ${esc(val('sno')) || ph('—')}</td></tr>
+    <tr><th>假別</th><td colspan="3">${esc($('type').value)}</td></tr>
+    <tr><th>請假日期</th><td colspan="3">${dateStr}</td></tr>
+    <tr><th>節次</th><td colspan="3">${boxes}<div style="margin-top:6px;font-size:14px;color:#444">${selTxt || ph('請選擇節次')}</div></td></tr>
+    <tr><th>事由</th><td colspan="3" class="reason">${esc(val('reason')) || ph('請填寫事由')}</td></tr>
+    <tr><th>家長簽名</th><td colspan="3" class="sigcell">${sigImg || ph('（尚未簽名）')}${sigName}</td></tr>
+  </table>
+  <table class="sign3" style="margin-top:18px">
+    <tr><td>導師簽章：</td><td>生教組／學務處：</td><td>教務處：</td></tr>
+  </table>
+  <div class="foot">※ 本表由家長線上填寫，列印或電子檔提交導師即可。</div>`;
+}
+function render() { $('sheet').innerHTML = sheetHTML(); fitSheet(); }
+function fitSheet() {
+  const st = $('stage'), w = st.clientWidth - 28, k = Math.min(1, w / 794);
+  const sc = $('scaler'); sc.style.transform = `scale(${k})`;
+  sc.style.width = '794px';
+  st.style.height = ($('sheet').offsetHeight * k + 28) + 'px';
+}
+['sname','sclass','sno','type','d1','d2','reason','pname','rel'].forEach(id => { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+pChecks.forEach(c => c.addEventListener('change', render));
+
+// download capability
+let downloads = null;
+if (window.claude && claude.use) {
+  claude.use('downloads').then(d => { downloads = d; updateNote(); }).catch(() => {});
+}
+function updateNote() {
+  $('note').textContent = downloads ? '' : '提醒：目前的檢視環境無法直接下載檔案，若按下後沒有出現下載，請改用瀏覽器開啟此頁。';
+}
+updateNote();
+
+function validate() {
+  if (!val('sname')) return '請填寫學生姓名';
+  if (!val('sclass')) return '請填寫班級';
+  if (!$('d1').value || !$('d2').value) return '請選擇請假日期';
+  if ($('d2').value < $('d1').value) return '迄日不可早於起日';
+  if (!pChecks.some(c => c.checked)) return '請至少選擇一個節次';
+  if (!val('reason')) return '請填寫事由';
+  if (!hasSig) return '請在簽名欄簽名';
+  return '';
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = validate(); $('err').textContent = m; if (m) return;
+  const btn = $('go'); btn.disabled = true; btn.textContent = '產生中…';
+  let clone;
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    clone = $('sheet').cloneNode(true);
+    clone.style.cssText = 'position:fixed;left:-10000px;top:0;';
+    document.body.appendChild(clone);
+    const canvas = await html2canvas(clone, {scale: 2, backgroundColor: '#ffffff', useCORS: true});
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({unit: 'mm', format: 'a4'});
+    const W = 210, H = canvas.height / canvas.width * W;
+    if (H <= 297) {
+      pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, W, H);
+    } else {
+      pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, W * 297 / H, 297);
+    }
+    const name = `請假單_${val('sname')}_${$('d1').value}.pdf`;
+    const blob = pdf.output('blob');
+    if (downloads) {
+      try { await downloads.save({filename: name, data: blob}); }
+      catch (err) {
+        if (err && /^(declin|cancel|abort)/i.test(String(err.code || err.name || ''))) throw err;
+        await downloads.save({filename: name, data: new Uint8Array(await blob.arrayBuffer())});
+      }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    $('err').textContent = '';
+    $('note').textContent = `已產生 ${name}`;
+  } catch (err) {
+    $('err').textContent = '輸出失敗或已取消：' + (err && err.message ? err.message : err);
+  } finally {
+    if (clone) clone.remove();
+    btn.disabled = false; btn.textContent = '輸出 PDF';
+  }
+});
+
+sizeCanvas(); render();
+new ResizeObserver(fitSheet).observe($('stage'));
+</script>
+</body>
+</html>
